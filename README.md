@@ -1,21 +1,30 @@
 <!-- Written by scripts/build.py from the Ledger's public data. Edit the script, not this file. -->
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/hero-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/hero-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/hero-dark.svg"><img src="img/hero-light.svg" width="100%" alt="I rate large caps in public, and keep the score. One line for each of my US calls, showing the share price since the day I published it."></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/game-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/game-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/game-dark.svg"><img src="img/game-light.svg" width="100%" alt="A T-Rex wearing a tie jumps over red candles, each one a call that went against me. High score +35.5, average +4.5."></picture>
 
-Each line is one of my US calls: the share price from the day I published it until I changed the rating, or until the latest close. Calls join the chart after 15 trading days.
+Pressing space won't help, it's an image. **[Play the real one](https://debjitmukherjee.com/Trex-Game/)**, my T-Rex game from February 2021 and the oldest thing on this GitHub.
 
-**[debjitmukherjee.com](https://debjitmukherjee.com)** · [Research](https://debjitmukherjee.com/research) · [M&A deals](https://debjitmukherjee.com/deals) · [How I set a fair value](https://debjitmukherjee.com/method) · [LinkedIn](https://www.linkedin.com/in/debjit-mukherjee101/) · [Email](mailto:debjit.mukherjee.office@gmail.com)
+I'm Debjit. These days I value companies instead of dodging cacti. Each red candle up there is a call that has gone against me. `HI` is my best call and the number beside it is my average, both in points against the index.
 
-I'm a B.Com (Honours & Research) student at Amity University Kolkata and a CFA Level I candidate. I publish equity research with the Excel model attached, and build the tools I use to do it.
+I'm studying for a B.Com in Kolkata and for CFA Level I. My US ratings go up in public with the Excel model attached, and a script marks them every day whether I like it or not.
 
-## The record
+[Website](https://debjitmukherjee.com) · [Research](https://debjitmukherjee.com/research) · [M&A deals](https://debjitmukherjee.com/deals) · [LinkedIn](https://www.linkedin.com/in/debjit-mukherjee101/) · [Email](mailto:debjit.mukherjee.office@gmail.com)
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/record-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/record-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/record-dark.svg"><img src="img/record-light.svg" width="100%" alt="Average call alpha +4.5 points across 19 directional calls; 14 of 19 moved the way I said."></picture>
+## Known issues
 
-Return minus the index, with the sign flipped for a Reduce. Holds have no direction, so they are left out. Targets are 12-month and the first call was in June 2026, so it is early. [See every call](https://debjitmukherjee.com/ledger/).
+- `bug` Said Hold on Tesla in July. It went up 26%. Patched to Reduce on 23 December.
+- `bug` Said Hold on Visa in July. It went up 24%. Patched to Reduce on 23 December.
+- `bug` Said Hold on Alphabet in August. It went down 19%. Patched to Buy on 24 December.
+- `bug` Said Buy on Alphabet in June. It returned +1.7% and the S&P 500 did +3.0%. Patched to Hold on 5 August.
+
+## Test results
+
+**14 of 19 passing**, coverage 13 US companies. A Buy passes by beating the index and a Reduce by trailing it. Closed calls average +10.9 points and open ones +0.7. Holds don't count, which is convenient given the list above.
+
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/calls-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/calls-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/calls-dark.svg"><img src="img/calls-light.svg" width="100%" alt="One line for each US call with at least 15 trading days: the share price from the day it was published until the rating changed."></picture>
 
 <details>
-<summary><b>Current US ratings</b></summary>
+<summary>What I think right now</summary>
 <br>
 
 | Company | Rating | Fair value | Price at call | Published |
@@ -36,15 +45,28 @@ Return minus the index, with the sign flipped for a Reduce. Holds have no direct
 
 </details>
 
-## Tools I built
+## Things I built
 
-<a href="https://debjitmukherjee.com/ledger/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-ledger-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-ledger-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-ledger-dark.svg"><img src="img/tool-ledger-light.svg" width="49%" alt="Ledger: Every call I publish, scored daily against its index"></picture></a>
-<a href="https://debjitmukherjee.com/meridian/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-meridian-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-meridian-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-meridian-dark.svg"><img src="img/tool-meridian-light.svg" width="49%" alt="Meridian: Fair value adjusted for market mood, across four markets"></picture></a>
-<a href="https://debjitmukherjee.com/tenline/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-tenline-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-tenline-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-tenline-dark.svg"><img src="img/tool-tenline-light.svg" width="49%" alt="Tenline: Ten years of any S&amp;P 500 company, straight from its SEC filings"></picture></a>
-<a href="https://debjitmukherjee.com/tenor/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-tenor-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-tenor-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-tenor-dark.svg"><img src="img/tool-tenor-light.svg" width="49%" alt="Tenor: The US Treasury curve, inversions and credit spreads"></picture></a>
-<a href="https://debjitmukherjee.com/covenant/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-covenant-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-covenant-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-covenant-dark.svg"><img src="img/tool-covenant-light.svg" width="49%" alt="Covenant: Build a company’s debt stack, then stress it until it breaks"></picture></a>
-<a href="https://debjitmukherjee.com/redline/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-redline-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-redline-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-redline-dark.svg"><img src="img/tool-redline-light.svg" width="49%" alt="Redline: What changed between two filings, sentence by sentence"></picture></a>
-<a href="https://debjitmukherjee.com/marketpulse/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-marketpulse-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-marketpulse-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-marketpulse-dark.svg"><img src="img/tool-marketpulse-light.svg" width="49%" alt="MarketPulse: World indices with a Monte Carlo simulator and risk tools"></picture></a>
-<a href="https://debjitmukherjee.com/abacus/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/tool-abacus-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/tool-abacus-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/tool-abacus-dark.svg"><img src="img/tool-abacus-light.svg" width="49%" alt="Abacus: DCF, comps, options and bond maths in the browser"></picture></a>
+- [`ledger`](https://debjitmukherjee.com/ledger/) marks every US call I make against the index, daily, including the bad ones
+- [`covenant`](https://debjitmukherjee.com/covenant/) lets you pile debt on a company until something breaks
+- [`redline`](https://debjitmukherjee.com/redline/) diffs two filings, because a 10-K should have a `git diff`
+- [`tenline`](https://debjitmukherjee.com/tenline/) shows ten years of any S&P 500 company, straight from its SEC filings
+- [`tenor`](https://debjitmukherjee.com/tenor/) puts the US Treasury curve, its inversions and credit spreads on one page
+- [`meridian`](https://debjitmukherjee.com/meridian/) adjusts fair value for the mood of the market, in four countries
+- [`marketpulse`](https://debjitmukherjee.com/marketpulse/) runs a Monte Carlo on world indices in your browser
+- [`abacus`](https://debjitmukherjee.com/abacus/) does DCFs, comps, options and bond maths without opening Excel
+- [`ikaris`](https://debjitmukherjee.com/ikaris/) sells perfume that doesn't exist, for a marketing assignment
 
-<sub>Prices and scores refresh daily from the Ledger. Last data: 27 Dec 2026 13:21 UTC. My research is AI-powered, and every call is mine. Not investment advice.</sub>
+## git log --reverse
+
+```text
+2021-02-08  add T-Rex
+2021-05-27  add Geologist, a hammer and some rocks
+2025        finish school, start B.Com
+2026-06-15  first public call: Buy Visa at $324.62
+2026-07-12  add portfolio website
+2026-09-04  open a perfume shop with no perfume
+2026-12-03  T-Rex can duck now, only took nearly six years
+```
+
+<sub>AFK: football and Tae Kwon Do. This page rebuilds itself daily from the [Ledger](https://debjitmukherjee.com/ledger/), last data 27 Dec 2026 13:21 UTC. My research is AI-powered, and every call is mine. Not investment advice.</sub>

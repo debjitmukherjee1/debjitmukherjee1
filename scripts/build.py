@@ -22,11 +22,11 @@ RATING = {"BUY": "pos", "ACCUMULATE": "pos", "HOLD": "hold", "REDUCE": "neg", "S
 # ---------------------------------------------------------------- text as outlines
 def _face(name):
     return hb.Face(hb.Blob.from_file_path(str(ROOT / "fonts" / name)))
-FACES = {"serif": _face("Newsreader.ttf"), "sans": _face("Geist.ttf")}
-AXES = {"serif": {"opsz": 72, "wght": 400}, "sans": {"wght": 400}, "bold": {"wght": 600}}
+FACES = {"serif": _face("Newsreader.ttf"), "sans": _face("Geist.ttf"), "mono": _face("GeistMono.ttf")}
+AXES = {"serif": {"opsz": 72, "wght": 400}, "sans": {"wght": 400}, "bold": {"wght": 600}, "mono": {"wght": 500}}
 
 def text(s, x, y, size, fill, font="sans", anchor="start", track=0.0):
-    f = hb.Font(FACES["serif" if font == "serif" else "sans"])
+    f = hb.Font(FACES["sans" if font == "bold" else font])
     f.set_variations(AXES[font])
     buf = hb.Buffer(); buf.add_str(s); buf.guess_segment_properties()
     hb.shape(f, buf, {"kern": True, "liga": True, "tnum": font != "serif"})
@@ -58,27 +58,17 @@ def signed(v, dp=1):
 def day(s):
     return dt.date.fromisoformat(s)
 
-# ---------------------------------------------------------------- hero: headline and one line per call
-HERO_CSS = """
-.l{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;animation:d 2.2s cubic-bezier(.3,.1,.2,1) both}
-.e{animation:f .5s ease-out both}
-@keyframes d{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes f{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.l,.e{animation:none}}
+# ---------------------------------------------------------------- the calls: one line each
+LINE_CSS = """
+.l{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 """
-def hero(calls, T, narrow):
+def ridges(calls, T, narrow):
     rows = sorted((c for c in calls if len(c["series"]) >= MIN_DAYS), key=lambda c: (c["call_date"], c["ticker"]))
     W = 440 if narrow else 880
-    size = 43 if narrow else 62
-    heads = ["I rate large caps", "in public, and", "keep the score."] if narrow else ["I rate large caps in public,", "and keep the score."]
-    o, y = [], size
-    for i, h in enumerate(heads):
-        last = i == len(heads) - 1
-        o.append(text(h, 0, y, size, T["mute"] if last else T["ink"], "serif", track=-0.6))
-        y += size * 1.08
+    o, y = [], 0
     fs = 13
     gap = 27
-    top = y + (4 if narrow else 14)
+    top = 18
     left, right = (124, W - 56) if narrow else (150, W - 70)
     t0 = min(day(c["series"][0]["d"]) for c in rows); t1 = max(day(c["series"][-1]["d"]) for c in rows)
     X = lambda d: left + (day(d) - t0).days / (t1 - t0).days * (right - left)
@@ -98,84 +88,104 @@ def hero(calls, T, narrow):
         o.append(text(c["ticker"], 0, base + 4, fs, T["ink"], "bold"))
         o.append(text(c["rating"].capitalize(), 53 if narrow else 58, base + 4, fs if not narrow else 11, col))
         o.append(f'<path d="M{pts[0][0]:.1f} {base:.1f}H{right}" stroke="{T["line"]}" stroke-width="1"/>')
-        dl = 0.09 * i
-        o.append(f'<path class="l" pathLength="1" style="animation-delay:{dl:.2f}s" stroke="{col}" d="M' + "L".join(f"{a:.1f} {b:.1f}" for a, b in pts) + '"/>')
-        o.append(f'<g class="e" style="animation-delay:{dl + 1.9:.2f}s"><circle cx="{pts[-1][0]:.1f}" cy="{pts[-1][1]:.1f}" r="2.6" fill="{col}"/>'
+        o.append(f'<path class="l" stroke="{col}" d="M' + "L".join(f"{a:.1f} {b:.1f}" for a, b in pts) + '"/>')
+        o.append(f'<g><circle cx="{pts[-1][0]:.1f}" cy="{pts[-1][1]:.1f}" r="2.6" fill="{col}"/>'
                  + text(signed(ret) + "%", W, base + 4, fs, T["ink"], anchor="end") + "</g>")
-    return svg(W, round(end + 26), "I rate large caps in public, and keep the score. Share price since each US call.", "".join(o), HERO_CSS)
+    return svg(W, round(end + 26), "Share price since each US call", "".join(o), LINE_CSS)
 
-# ---------------------------------------------------------------- record: every directional call, worst to best
-def record(calls, s, T, narrow):
-    W = 440 if narrow else 880
+# ---------------------------------------------------------------- the game: a T-Rex in a tie, jumping the calls that went wrong
+BODY = """
+...........########.
+..........##########
+..........##o#######
+..........##########
+..........##########
+..........#####.....
+..........########..
+#........#####......
+#.......####tt#.....
+##.....######t####..
+###...######tt#..#..
+############tt#.....
+############tt#.....
+.###########tt#.....
+..###########t......
+...###########......
+....#########.......
+.....########.......
+"""
+LEGS = ["""
+......###.##........
+......##...#........
+......#....##.......
+......##............
+""", """
+......###.##........
+.......##..#........
+........#..#........
+...........##.......
+"""]
+def pixels(art, px, ink, tie, eye):
+    """Pixel art as one path per colour, runs merged so no seams show."""
+    out = {ink: "", tie: "", eye: ""}
+    for r, row in enumerate(art.strip("\n").split("\n")):
+        c = 0
+        while c < len(row):
+            n = c
+            while n < len(row) and row[n] == row[c]:
+                n += 1
+            col = {"#": ink, "t": tie, "o": eye}.get(row[c])
+            if col:
+                out[col] += f"M{c * px} {r * px}h{(n - c) * px}v{px}h{-(n - c) * px}z"
+            c = n
+    return "".join(f'<path fill="{k}" d="{d}" shape-rendering="crispEdges"/>' for k, d in out.items() if d)
+
+def game(calls, s, T, narrow):
+    W, S, beat = (440, 235, 1.9) if narrow else (880, 330, 2.3)
+    H, ground = (392, 342) if narrow else (352, 306)
+    bg = "#0d1117" if T is THEMES["dark"] else "#ffffff"
+    misses = sorted((c for c in calls if (c.get("signed_alpha") or 0) < 0), key=lambda c: c["signed_alpha"])[:4]
+    k = max(1, len(misses))
+    loop, dx, px = S * k, (26 if narrow else 60), 4
     o = []
-    big = 92 if narrow else 108
-    o.append(text(signed(s["avg_signed_alpha_pct"]), 0, big * .8, big, T["ink"], "serif", track=-2))
-    note = ["points a call ahead of the index,", f'on average, across {s["directional_calls"]} Buy,', "Accumulate and Reduce calls"]
-    x, y = (0, big * .8 + 30) if narrow else (300, 34)
-    for ln in note:
-        o.append(text(ln, x, y, 16, T["mute"])); y += 22
-    facts = [(f'{s["directional_right"]} of {s["directional_calls"]}', "moved my way"),
-             (signed(s["avg_signed_alpha_closed_pct"]), f'{s["directional_closed_calls"]} closed calls'),
-             (signed(s["avg_signed_alpha_open_pct"]), f'{s["directional_open_calls"]} open calls')]
-    fy = y + 22 if narrow else 34
-    for i, (a, b) in enumerate(facts):
-        fx = i * 150 if narrow else 550 + i * 118
-        o.append(text(a, fx, fy, 24, T["ink"], "serif")); o.append(text(b, fx, fy + 20, 12.5, T["mute"]))
-    d = sorted((c for c in calls if c.get("direction")), key=lambda c: c["signed_alpha"])
-    k, step = 3.4, W / len(d)
-    zero = (fy + 50 if narrow else 118) + max(c["signed_alpha"] for c in d) * k
-    low = min(0, min(c["signed_alpha"] for c in d)) * k
-    bw = min(26, step * .62)
-    for i, c in enumerate(d):
-        v = c["signed_alpha"]; h = max(1.5, abs(v) * k); cx = step * (i + .5)
-        col = T["pos"] if v > 0 else T["neg"] if v < 0 else T["hold"]
-        yy = zero - h if v > 0 else zero
-        o.append(f'<rect x="{cx - bw / 2:.1f}" y="{yy:.1f}" width="{bw:.1f}" height="{h:.1f}" rx="1.5" fill="{col}"/>')
-        ty = zero - low + 20
-        lab = text(c["ticker"], 0, 0, 11, T["mute"], anchor="end" if narrow else "middle")
-        o.append(f'<g transform="translate({cx + (4 if narrow else 0):.1f} {ty - (6 if narrow else 0):.1f}){" rotate(-90)" if narrow else ""}">{lab}</g>')
-        if abs(v) >= 5 or not narrow:
-            o.append(text(signed(v, 0 if narrow else 1), cx, (yy - 6) if v > 0 else zero - 6, 10.5 if narrow else 11.5, T["ink"], anchor="middle"))
-    o.append(f'<path d="M0 {zero:.1f}H{W}" stroke="{T["line"]}" stroke-width="1"/>')
-    H = zero - low + (54 if narrow else 28)
-    return svg(W, round(H), "Call record against the index", "".join(o))
-
-# ---------------------------------------------------------------- tool cards
-TOOLS = [
-    ("ledger", "Ledger", "Every call I publish, scored daily", "against its index"),
-    ("meridian", "Meridian", "Fair value adjusted for market mood,", "across four markets"),
-    ("tenline", "Tenline", "Ten years of any S&P 500 company,", "straight from its SEC filings"),
-    ("tenor", "Tenor", "The US Treasury curve, inversions", "and credit spreads"),
-    ("covenant", "Covenant", "Build a company\u2019s debt stack,", "then stress it until it breaks"),
-    ("redline", "Redline", "What changed between two filings,", "sentence by sentence"),
-    ("marketpulse", "MarketPulse", "World indices with a Monte Carlo", "simulator and risk tools"),
-    ("abacus", "Abacus", "DCF, comps, options and bond", "maths in the browser"),
-]
-def glyph(k, T):
-    """A 56 x 56 line drawing for each tool."""
-    i, m, g, p, n = T["ink"], T["mute"], T["gold"], T["pos"], T["neg"]
-    L = lambda d, c=i, w=2, x="": f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {x}/>'
-    return {
-        "ledger": L("M4 30H52", m, 1.5) + "".join(f'<rect x="{6 + 10 * j}" y="{30 - h if h > 0 else 30}" width="6" height="{abs(h)}" rx="1" fill="{p if h > 0 else n}"/>' for j, h in enumerate([-14, -6, 8, 16, 25])),
-        "meridian": L("M28 4A24 24 0 1 0 28 52A24 24 0 1 0 28 4M4 28H52", m, 1.5) + L("M28 4C14 16 14 40 28 52C42 40 42 16 28 4") + L("M28 4V52", g),
-        "tenline": "".join(L(f"M4 {6 + j * 5}H{52 - (j * 17) % 23}", g if j == 3 else (i if j % 3 == 0 else m), 2) for j in range(10)),
-        "tenor": L("M4 50H52M4 50V6", m, 1.5) + L("M6 20C14 36 20 38 28 30S42 16 52 14") + L("M6 40C18 26 34 22 52 20", g, 1.5, 'stroke-dasharray="2 4"'),
-        "covenant": "".join(f'<rect x="{6 + j * 4}" y="{40 - j * 12}" width="{44 - j * 8}" height="9" rx="1.5" fill="none" stroke="{c}" stroke-width="2"/>' for j, c in enumerate([i, i, m, n])),
-        "redline": L("M4 10H50M4 34H52M4 46H34", m) + L("M4 22H44", n) + L("M10 26L38 18", n, 1.5),
-        "marketpulse": L("M4 28C14 26 18 22 24 24", i) + "".join(L(f"M24 24C34 {24 + a / 3:.0f} 42 {24 + a * .7:.0f} 52 {24 + a}", c, 1.5) for a, c in [(-19, m), (-10, p), (0, g), (13, m), (27, n)]),
-        "abacus": L("M6 6V50M50 6V50", i) + "".join(L(f"M6 {yy}H50", m, 1.5) for yy in (15, 28, 41)) + "".join(f'<circle cx="{a}" cy="{b}" r="4.4" fill="{c}"/>' for a, b, c in [(15, 15, i), (25, 15, i), (42, 15, g), (15, 28, i), (33, 28, i), (42, 28, i), (24, 41, g), (33, 41, i), (42, 41, i)]),
-    }[k]
-def card(t, T, narrow):
-    k, name, a, b = t
-    W, H = (210, 92) if narrow else (430, 112)
-    s = 38 / 56 if narrow else 1
-    o = [f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="none" stroke="{T["line"]}"/>']
-    if narrow:
-        o += [f'<g transform="translate(16 14) scale({s:.3f})">{glyph(k, T)}</g>', text(name, 16, 76, 21, T["ink"], "serif")]
-    else:
-        o += [f'<g transform="translate(24 28)">{glyph(k, T)}</g>', text(name, 104, 42, 25, T["ink"], "serif"),
-              text(a, 104, 67, 14.5, T["mute"]), text(b, 104, 87, 14.5, T["mute"])]
-    return svg(W, H, f"{name}: {a} {b}", "".join(o))
+    size = 40 if narrow else 50
+    lines = ["I rate large caps in", "public, and keep the", "score."] if narrow else ["I rate large caps in public,", "and keep the score."]
+    top = 62 if narrow else 48
+    for i, h in enumerate(lines):
+        o.append(text(h, 0, top + i * size * 1.06, size, T["ink"], "serif", track=-.5))
+    best = max((c["signed_alpha"] for c in calls if c.get("direction")), default=0)
+    o.append(text(f"HI {signed(best)}   {signed(s['avg_signed_alpha_pct'])}", W, 16, 15, T["mute"], "mono", "end"))
+    # everything that scrolls, drawn twice (or more) so the loop never shows a gap
+    tile = []
+    marks = [(37, 6, 14), (96, 11, 6), (151, 5, 9), (208, 10, 16), (262, 7, 5), (301, 12, 11)]
+    for i in range(k):
+        for a, b, w in marks:
+            if a < S:
+                tile.append(f'<path d="M{i * S + a} {ground + b}h{w}" stroke="{T["mute"]}" stroke-width="2" opacity=".6"/>')
+    for i, c in enumerate(misses):
+        x = dx + 40 + S * (i + .5); h = 30 + min(26, abs(c["signed_alpha"]) * 9)
+        tile.append(f'<g shape-rendering="crispEdges" fill="{T["neg"]}"><path d="M{x - 2:.0f} {ground - h - 12:.0f}h4v{h + 12:.0f}h-4z"/><path d="M{x - 10:.0f} {ground - h:.0f}h20v{h - 8:.0f}h-20z"/></g>')
+        tile.append(text(f'{c["ticker"]} {signed(c["signed_alpha"])}', x, ground + 34, 13, T["neg"], "mono", "middle"))
+    copies = W // loop + 2
+    body = "".join(tile)
+    o.append(f'<path d="M0 {ground}H{W}" stroke="{T["mute"]}" stroke-width="2"/>')
+    o.append('<g class="s">' + "".join(f'<g transform="translate({n * loop} 0)">{body}</g>' for n in range(copies)) + "</g>")
+    cloud = f'<path d="M0 16h52v-4h-8v-4h-8v-4h-16v4h-8v4h-12z" fill="none" stroke="{T["line"]}" stroke-width="2"/>'
+    cy = 200 if narrow else 142
+    o.append('<g class="c">' + "".join(f'<g transform="translate({n * W + a} {cy + b})">{cloud}</g>' for n in range(2) for a, b in ([(W * .55, 0), (W * .9, 22)])) + "</g>")
+    legs = [pixels(L, px, T["ink"], T["neg"], bg) for L in LEGS]
+    dy = ground + 2 - 22 * px
+    o.append(f'<g transform="translate({dx} {dy})"><g class="j">{pixels(BODY, px, T["ink"], T["gold"], bg)}<g transform="translate(0 {18 * px})"><g class="a">{legs[0]}</g><g class="b">{legs[1]}</g></g></g></g>')
+    css = f"""
+.s{{animation:s {beat * k:.2f}s linear infinite}}.c{{animation:c 46s linear infinite}}.j{{animation:j {beat}s infinite}}
+.a{{animation:f .26s steps(1) infinite}}.b{{animation:f .26s steps(1) -.13s infinite}}
+@keyframes s{{to{{transform:translateX(-{loop}px)}}}}
+@keyframes c{{to{{transform:translateX(-{W}px)}}}}
+@keyframes j{{0%,24%{{transform:none;animation-timing-function:cubic-bezier(.2,.65,.45,1)}}50%{{transform:translateY(-{92 if not narrow else 84}px);animation-timing-function:cubic-bezier(.55,0,.8,.35)}}76%,100%{{transform:none}}}}
+@keyframes f{{0%{{opacity:1}}50%,100%{{opacity:0}}}}
+@media (prefers-reduced-motion:reduce){{.s,.c,.j,.a,.b{{animation:none}}.b{{opacity:0}}}}
+"""
+    return svg(W, H, "A T-Rex in a tie jumping over the calls that went against me", f'<g>{"".join(o)}</g>', css)
 
 # ---------------------------------------------------------------- README
 def picture(name, alt, width="100%"):
@@ -184,31 +194,69 @@ def picture(name, alt, width="100%"):
             f'<source media="(prefers-color-scheme: dark)" srcset="img/{name}-dark.svg">'
             f'<img src="img/{name}-light.svg" width="{width}" alt="{html.escape(alt, quote=True)}"></picture>')
 
+TOOLS = [
+    ("ledger", "marks every US call I make against the index, daily, including the bad ones"),
+    ("covenant", "lets you pile debt on a company until something breaks"),
+    ("redline", "diffs two filings, because a 10-K should have a `git diff`"),
+    ("tenline", "shows ten years of any S&P 500 company, straight from its SEC filings"),
+    ("tenor", "puts the US Treasury curve, its inversions and credit spreads on one page"),
+    ("meridian", "adjusts fair value for the mood of the market, in four countries"),
+    ("marketpulse", "runs a Monte Carlo on world indices in your browser"),
+    ("abacus", "does DCFs, comps, options and bond maths without opening Excel"),
+]
+
+def issues(calls):
+    """The misses: Holds that moved 15 points or more against the index, then losing calls that are closed."""
+    holds = sorted((c for c in calls if c["rating"] == "HOLD" and abs(c["alpha"]) >= 15), key=lambda c: -abs(c["alpha"]))
+    lost = sorted((c for c in calls if c["status"] == "closed" and (c.get("signed_alpha") or 0) < 0 and c.get("direction")), key=lambda c: c["signed_alpha"])
+    out = []
+    for c in (holds + lost)[:5]:
+        when = f'{day(c["call_date"]):%B}'
+        r, b = c["return_pct"], c["benchmark_return_pct"]
+        if c["rating"] == "HOLD":
+            line = f'Said Hold on {c["company"]} in {when}. It went {"up" if r > 0 else "down"} {abs(r):.0f}%.'
+        else:
+            line = f'Said {c["rating"].capitalize()} on {c["company"]} in {when}. It returned {signed(r)}% and the {c["benchmark"]} did {signed(b)}%.'
+        later = sorted((x for x in calls if x["ticker"] == c["ticker"] and x["call_date"] > c["call_date"]), key=lambda x: x["call_date"])
+        if later:
+            n = later[0]
+            line += f' Patched to {n["rating"].capitalize()} on {day(n["call_date"]).day} {day(n["call_date"]):%B}.'
+        out.append(f"- `bug` {line}")
+    return "\n".join(out)
+
 def readme(calls, s, stamp):
     cur = {"USD": "$", "INR": "\u20b9"}
-    live = sorted((c for c in calls if c["status"] == "open"), key=lambda c: (c["call_date"], c["ticker"]), reverse=True)
+    us = [c for c in calls if c["market"] == "US"]
+    live = sorted((c for c in us if c["status"] == "open"), key=lambda c: (c["call_date"], c["ticker"]), reverse=True)
     table = "\n".join(
         f'| [{c["company"]}]({SITE}/calls/{c["ticker"]}) | {c["rating"].capitalize()} | {cur[c["currency"]]}{c["target"]:,.0f} | '
-        f'{cur[c["currency"]]}{c["price_at_call"]:,.2f} | {day(c["call_date"]).day} {day(c["call_date"]):%b %Y} |' for c in live if c["market"] == "US")
-    tools = "\n".join(f'<a href="{SITE}/{t[0]}/">{picture("tool-" + t[0], f"{t[1]}: {t[2]} {t[3]}", "49%")}</a>' for t in TOOLS)
+        f'{cur[c["currency"]]}{c["price_at_call"]:,.2f} | {day(c["call_date"]).day} {day(c["call_date"]):%b %Y} |' for c in live)
+    first = min(us, key=lambda c: c["call_date"])
+    tools = "\n".join(f"- [`{n}`]({SITE}/{n}/) {d}" for n, d in TOOLS)
     return f"""<!-- Written by scripts/build.py from the Ledger's public data. Edit the script, not this file. -->
 
-{picture("hero", "I rate large caps in public, and keep the score. One line for each of my US calls, showing the share price since the day I published it.")}
+{picture("game", f"A T-Rex wearing a tie jumps over red candles, each one a call that went against me. High score {signed(s['best_call']['signed_alpha'])}, average {signed(s['avg_signed_alpha_pct'])}.")}
 
-Each line is one of my US calls: the share price from the day I published it until I changed the rating, or until the latest close. Calls join the chart after {MIN_DAYS} trading days.
+Pressing space won't help, it's an image. **[Play the real one]({SITE}/Trex-Game/)**, my T-Rex game from February 2021 and the oldest thing on this GitHub.
 
-**[debjitmukherjee.com]({SITE})** · [Research]({SITE}/research) · [M&A deals]({SITE}/deals) · [How I set a fair value]({SITE}/method) · [LinkedIn](https://www.linkedin.com/in/debjit-mukherjee101/) · [Email](mailto:debjit.mukherjee.office@gmail.com)
+I'm Debjit. These days I value companies instead of dodging cacti. Each red candle up there is a call that has gone against me. `HI` is my best call and the number beside it is my average, both in points against the index.
 
-I'm a B.Com (Honours & Research) student at Amity University Kolkata and a CFA Level I candidate. I publish equity research with the Excel model attached, and build the tools I use to do it.
+I'm studying for a B.Com in Kolkata and for CFA Level I. My US ratings go up in public with the Excel model attached, and a script marks them every day whether I like it or not.
 
-## The record
+[Website]({SITE}) \u00b7 [Research]({SITE}/research) \u00b7 [M&A deals]({SITE}/deals) \u00b7 [LinkedIn](https://www.linkedin.com/in/debjit-mukherjee101/) \u00b7 [Email](mailto:debjit.mukherjee.office@gmail.com)
 
-{picture("record", f"Average call alpha {signed(s['avg_signed_alpha_pct'])} points across {s['directional_calls']} directional calls; {s['directional_right']} of {s['directional_calls']} moved the way I said.")}
+## Known issues
 
-Return minus the index, with the sign flipped for a Reduce. Holds have no direction, so they are left out. Targets are 12-month and the first call was in {min(day(c["call_date"]) for c in calls):%B %Y}, so it is early. [See every call]({SITE}/ledger/).
+{issues(us)}
+
+## Test results
+
+**{s['directional_right']} of {s['directional_calls']} passing**, coverage {len({c["ticker"] for c in us})} US companies. A Buy passes by beating the index and a Reduce by trailing it. Closed calls average {signed(s['avg_signed_alpha_closed_pct'])} points and open ones {signed(s['avg_signed_alpha_open_pct'])}. Holds don't count, which is convenient given the list above.
+
+{picture("calls", "One line for each US call with at least 15 trading days: the share price from the day it was published until the rating changed.")}
 
 <details>
-<summary><b>Current US ratings</b></summary>
+<summary>What I think right now</summary>
 <br>
 
 | Company | Rating | Fair value | Price at call | Published |
@@ -217,11 +265,24 @@ Return minus the index, with the sign flipped for a Reduce. Holds have no direct
 
 </details>
 
-## Tools I built
+## Things I built
 
 {tools}
+- [`ikaris`]({SITE}/ikaris/) sells perfume that doesn't exist, for a marketing assignment
 
-<sub>Prices and scores refresh daily from the Ledger. Last data: {stamp}. My research is AI-powered, and every call is mine. Not investment advice.</sub>
+## git log --reverse
+
+```text
+2021-02-08  add T-Rex
+2021-05-27  add Geologist, a hammer and some rocks
+2025        finish school, start B.Com
+{first["call_date"]}  first public call: {first["rating"].capitalize()} {first["company"]} at {cur[first["currency"]]}{first["price_at_call"]:,.2f}
+2026-07-12  add portfolio website
+2026-09-04  open a perfume shop with no perfume
+2026-12-03  T-Rex can duck now, only took nearly six years
+```
+
+<sub>AFK: football and Tae Kwon Do. This page rebuilds itself daily from the [Ledger]({SITE}/ledger/), last data {stamp}. My research is AI-powered, and every call is mine. Not investment advice.</sub>
 """
 
 def load(path, name):
@@ -239,8 +300,6 @@ if __name__ == "__main__":
     for theme, T in THEMES.items():
         for narrow in (False, True):
             tag = ("narrow-" if narrow else "") + theme
-            (IMG / f"hero-{tag}.svg").write_text(hero(us, T, narrow))
-            (IMG / f"record-{tag}.svg").write_text(record(calls, s, T, narrow))
-            for t in TOOLS:
-                (IMG / f"tool-{t[0]}-{tag}.svg").write_text(card(t, T, narrow))
+            (IMG / f"game-{tag}.svg").write_text(game(us, s, T, narrow))
+            (IMG / f"calls-{tag}.svg").write_text(ridges(us, T, narrow))
     (ROOT / "README.md").write_text(readme(calls, s, data["updated_at"]))
