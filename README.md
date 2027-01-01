@@ -1,6 +1,6 @@
 <!-- Written by scripts/build.py from the Ledger's public data. Edit the script, not this file. -->
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/game-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/game-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/game-dark.svg"><img src="img/game-light.svg" width="100%" alt="A T-Rex wearing a tie jumps over red candles, each one a call that went against me. High score +35.5, average +4.0."></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/game-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/game-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/game-dark.svg"><img src="img/game-light.svg" width="100%" alt="A T-Rex wearing a tie jumps over red candles, each one a call that went against me. High score +35.5, average +3.8."></picture>
 
 Pressing space won't help, it's an image. **[Play the real one](https://debjitmukherjee.com/Trex-Game/)**, my T-Rex game from February 2021 and the oldest thing on this GitHub.
 
@@ -19,7 +19,7 @@ I'm studying for a B.Com in Kolkata and for CFA Level I. My US ratings go up in 
 
 ## Test results
 
-**13 of 19 passing**, coverage 13 US companies. A Buy passes by beating the index and a Reduce by trailing it. Closed calls average +10.9 points and open ones 0.0. Holds don't count, which is convenient given the list above.
+**11 of 19 passing**, coverage 13 US companies. A Buy passes by beating the index and a Reduce by trailing it. Closed calls average +10.9 points and open ones −0.3. Holds don't count, which is convenient given the list above.
 
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="img/calls-narrow-dark.svg"><source media="(max-width: 600px)" srcset="img/calls-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="img/calls-dark.svg"><img src="img/calls-light.svg" width="100%" alt="One line for each US call with at least 15 trading days: the share price from the day it was published until the rating changed."></picture>
 
@@ -69,4 +69,4 @@ I'm studying for a B.Com in Kolkata and for CFA Level I. My US ratings go up in 
 2026-12-03  T-Rex can duck now, only took nearly six years
 ```
 
-<sub>AFK: football and Tae Kwon Do. This page rebuilds itself daily from the [Ledger](https://debjitmukherjee.com/ledger/), last data 31 Dec 2026 13:21 UTC. My research is AI-powered, and every call is mine. Not investment advice.</sub>
+<sub>AFK: football and Tae Kwon Do. This page rebuilds itself daily from the [Ledger](https://debjitmukherjee.com/ledger/), last data 01 Jan 2027 13:52 UTC. My research is AI-powered, and every call is mine. Not investment advice.</sub>
