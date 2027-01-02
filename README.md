@@ -69,4 +69,4 @@ I'm studying for a B.Com in Kolkata and for CFA Level I. My US ratings go up in 
 2026-12-03  T-Rex can duck now, only took nearly six years
 ```
 
-<sub>AFK: football and Tae Kwon Do. This page rebuilds itself daily from the [Ledger](https://debjitmukherjee.com/ledger/), last data 01 Jan 2027 13:52 UTC. My research is AI-powered, and every call is mine. Not investment advice.</sub>
+<sub>AFK: football and Tae Kwon Do. This page rebuilds itself daily from the [Ledger](https://debjitmukherjee.com/ledger/), last data 02 Jan 2027 12:30 UTC. My research is AI-powered, and every call is mine. Not investment advice.</sub>
